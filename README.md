@@ -1,4 +1,6 @@
-# Android-BuildToolchain
+# Android-BuildToolchain（7z 版 · v1.1.0）
+
+> 本版把隔离解压切换为系统 `7z`（7-Zip 26.06，支持 zip/7z/rar/tar/gz/xz/iso 等 96 种格式），失败自动回退 Python 解压器。其余逻辑与 v1.0.0 一致。
 
 > 在 DSH 里按需搭建 Android APK 构建链：安装框架不下任何库，勾选哪个才装哪个。
 > 每个库独立解压、SHA256 校验、失败整目录回滚、写 `manifest.json` 可追溯。

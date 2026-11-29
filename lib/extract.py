@@ -87,10 +87,40 @@ def flatten(dest):
             os.rmdir(dest)
             os.rename(tmp, dest)
 
+def try_7z(kind, src, dest):
+    """优先用 7-Zip（万能解压）；处理不了的格式返回 False 交给 Python 兜底。"""
+    import shutil, subprocess
+    if kind not in ("zip", "tar.gz", "tgz"):
+        return False
+    exe = shutil.which("7z") or shutil.which("7zz")
+    if not exe:
+        return False
+    try:
+        prog(2, "7z " + os.path.basename(src))
+        r = subprocess.run([exe, "x", "-y", "-bso0", "-bsp0", "-o" + dest, src],
+                           capture_output=True, timeout=1800)
+        if r.returncode != 0:
+            return False
+        # .tar.gz/.tgz 会被 7z 解出一层 .tar，需要再解一次
+        if kind in ("tar.gz", "tgz"):
+            tars = [f for f in os.listdir(dest) if f.lower().endswith(".tar")]
+            if len(tars) == 1:
+                inner = os.path.join(dest, tars[0])
+                subprocess.run([exe, "x", "-y", "-bso0", "-bsp0", "-o" + dest, inner],
+                               capture_output=True, timeout=1800)
+                try: os.remove(inner)
+                except OSError: pass
+        prog(100, "7z done")
+        return True
+    except Exception:
+        return False
+
 def main():
     kind, src, dest = sys.argv[1], sys.argv[2], sys.argv[3]
     os.makedirs(dest, exist_ok=True)
     prog(1, "open " + os.path.basename(src))
+    if try_7z(kind, src, dest):
+        flatten(dest); prog(100, "DONE"); return
     if kind == "zip": extract_zip(src, dest)
     elif kind in ("tar.gz", "tgz"): extract_tar(src, dest, "r:gz")
     elif kind in ("tar.xz", "txz"): extract_tar(src, dest, "r:xz")

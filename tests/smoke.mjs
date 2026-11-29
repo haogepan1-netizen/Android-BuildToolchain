@@ -61,8 +61,9 @@ add('apktool', r.ok, r.out.trim().split('\n').pop())
 // 6) Python：androguard / r2pipe / keystone
 r = run('python3', ['-c', 'import androguard, r2pipe; print(androguard.__version__, "r2pipe ok")'], { env: { PYTHONPATH: [L('androguard'), path.join(L('androguard'), 'pydeps'), path.join(L('r2pipe'), 'python')].join(':') } })
 add('androguard+r2pipe', r.ok, (r.out || r.out).trim().split('\n').pop())
-r = run('python3', ['-c', 'import keystone'], { env: { PYTHONPATH: path.join(L('keystone'), 'usr', 'lib', 'python3', 'dist-packages') } })
-add('keystone (cp313 限制)', r.ok, r.ok ? 'import ok' : 'known: 需 Python 3.13/3.14')
+const kp = path.join(L('keystone'), 'usr', 'lib', 'python3', 'dist-packages')
+r = run('python3', ['-c', 'from keystone import Ks, KS_ARCH_ARM64, KS_MODE_LITTLE_ENDIAN as M; e,c=Ks(KS_ARCH_ARM64,M).asm("nop; ret"); print(bytes(e).hex())'], { env: { PYTHONPATH: kp, LD_LIBRARY_PATH: path.join(kp, 'keystone') } })
+add('keystone 汇编', r.ok && /1f2003d5/.test(r.out), r.ok ? r.out.trim() : r.out.slice(0, 100))
 
 // 7) Frida gadget
 const fso = fs.readdirSync(L('frida')).find((x) => x.endsWith('.so'))
